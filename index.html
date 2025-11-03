@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الفصل الرابع: الذاكرة الرئيسية (RAM) - 3D</title>
+    <!-- Tailwind CSS CDN for modern and responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js CDN for 3D graphics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Lucide Icons for aesthetic appeal -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom Font - Cairo for better Arabic display */
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f7f9fc; 
+            color: #1f2937; 
+            scroll-behavior: smooth;
+            overflow-x: hidden; /* Prevent horizontal scroll on mobile */
+        }
+
+        /* Gradient background for the header (Hero Section) - Deep Purple/Blue for Memory */
+        .hero-gradient {
+            background: linear-gradient(135deg, #4c1d95 0%, #370b55 100%); /* Deep Purple/Indigo */
+            animation: gradient-shift 18s ease infinite;
+            background-size: 200% 200%;
+        }
+
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        /* Scroll Animation (Fade In) */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.9s ease-out, transform 0.9s ease-out;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Animated Progress Bar Styling */
+        #progress-bar {
+            height: 6px;
+            background-color: #a78bfa; /* Light Purple for memory theme */
+            width: 0;
+            transition: width 0.1s linear;
+        }
+        
+        /* V-I-P: Genius Neon Glow Text Effect for Headers */
+        .neon-glow-header {
+            color: #ffffff;
+            text-shadow: 
+                0 0 5px rgba(255, 255, 255, 0.8),
+                0 0 10px rgba(167, 139, 250, 0.7), /* Purple Glow */
+                0 0 20px rgba(167, 139, 250, 0.6),
+                0 0 40px rgba(167, 139, 250, 0.5);
+            transition: text-shadow 0.5s ease-in-out;
+            cursor: default;
+        }
+        .neon-glow-header:hover {
+             text-shadow: 
+                0 0 8px rgba(255, 255, 255, 1),
+                0 0 15px rgba(167, 139, 250, 0.9),
+                0 0 30px rgba(167, 139, 250, 0.8),
+                0 0 60px rgba(167, 139, 250, 0.7);
+        }
+
+        /* 3D Simulator Styles */
+        #ram-3d-container {
+            width: 100%;
+            aspect-ratio: 16/9; /* Fluid height based on width */
+            background-color: #2c2f4d; /* Dark background for neon effect */
+            border-radius: 1rem;
+            margin-top: 1.5rem;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        #ram-3d-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Access Gate Overlay -->
+    <div id="access-gate" class="fixed inset-0 z-[100] hidden bg-black/70 flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-2xl w-11/12 max-w-md p-6">
+            <h2 class="text-2xl font-extrabold text-gray-800 mb-2">الدخول بكود تفعيل</h2>
+            <p class="text-sm text-gray-600 mb-4">من فضلك أدخل كود التفعيل المرسل لك. الكود يعمل على جهاز واحد فقط.</p>
+            <div class="space-y-3">
+                <input id="activation-code" type="text" inputmode="latin" placeholder="XXXX-XXXX-XXXX" class="w-full border rounded-lg px-4 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-violet-500" />
+                <button id="activate-btn" class="w-full px-4 py-2 bg-violet-600 text-white rounded-lg font-bold hover:bg-violet-700">تفعيل</button>
+                <div id="activation-msg" class="text-sm text-red-600 h-5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress Bar (Fixed at top) -->
+    <div class="fixed top-0 left-0 right-0 z-50">
+        <div id="progress-bar" class="shadow-lg"></div>
+    </div>
+
+    <!-- Navigation Menu (Fixed on the side for desktop, hidden on mobile) -->
+    <nav id="nav-menu" class="hidden lg:block fixed right-0 top-1/2 transform -translate-y-1/2 z-40 p-4 space-y-2 bg-white rounded-l-xl shadow-2xl border-r-4 border-violet-500">
+        <h3 class="text-sm font-bold text-gray-700 border-b pb-2 mb-2">محتويات الفصل</h3>
+        <a href="#section-overview" class="nav-item block text-sm font-medium text-gray-600 hover:text-violet-600 transition duration-300">نظرة عامة</a>
+        <a href="#section-shapes" class="nav-item block text-sm font-medium text-gray-600 hover:text-violet-600 transition duration-300">أشكال الذاكرة</a>
+        <a href="#section-types" class="nav-item block text-sm font-medium text-gray-600 hover:text-violet-600 transition duration-300">الأنواع الرئيسية (DRAM)</a>
+        <a href="#section-3d-lab" class="nav-item block text-sm font-medium text-gray-600 hover:text-violet-600 transition duration-300">المختبر الافتراضي (3D)</a>
+    </nav>
+    
+    <!-- Hero Section - Animated and Engaging -->
+    <header class="hero-gradient text-white py-20 px-4 md:px-10 shadow-2xl">
+        <div class="max-w-7xl mx-auto text-center space-y-6 fade-in visible">
+            <!-- Animation for the icon -->
+            <div class="flex justify-center mb-4">
+                <i data-lucide="memory-stick" class="w-16 h-16 text-violet-300 animate-pulse"></i>
+            </div>
+            <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight text-violet-200 neon-glow-header">
+                الفصل الرابع: الذاكرة الرئيسية (Main Memory)
+            </h1>
+            <p class="text-xl md:text-2xl text-gray-300 mt-4 max-w-3xl mx-auto">
+                مستودع البيانات المؤقت: الفرق بين RAM و ROM وأجيال DDR
+            </p>
+            <a href="#section-overview" class="inline-block mt-8 px-8 py-3 bg-violet-400 text-gray-900 font-bold text-lg rounded-full shadow-lg hover:bg-violet-300 transition duration-300 transform hover:scale-105" onclick="scrollToSection('section-overview')">
+                ابدأ رحلة الاستكشاف <i data-lucide="arrow-down" class="inline-block w-5 h-5 mr-1"></i>
+            </a>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-10">
+        
+        <!-- Section 3D Lab: المختبر الافتراضي (3D) -->
+        <section id="section-3d-lab" class="py-12 fade-in">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8 border-b-4 pb-2 border-violet-400">
+                5. المختبر الافتراضي (3D Lab): الذاكرة ثلاثية الأبعاد
+            </h2>
+            <p class="text-lg mb-6 leading-relaxed text-gray-700">
+                استخدم الفأرة (الماوس) لتدوير الكاميرا ومشاهدة أجيال الذاكرة الرئيسية (RAM) في بيئة تفاعلية. اضغط زر **"قطع التيار"** لمشاهدة تأثير التطاير.
+            </p>
+            
+            <div id="ram-3d-container">
+                <!-- Three.js Canvas will be initialized here -->
+            </div>
+
+            <!-- 3D Controls and Status -->
+            <div class="flex flex-wrap justify-center gap-4 mt-6">
+                <button id="power-button-3d" class="px-6 py-2 bg-red-600 text-white font-bold rounded-full shadow-lg hover:bg-red-700 transition duration-300" onclick="togglePower3D()">
+                    <i data-lucide="power" class="w-5 h-5 ml-2"></i> قطع التيار (إطفاء الجهاز)
+                </button>
+                <div id="status-3d" class="px-4 py-2 rounded-full font-bold text-white bg-green-600 flex items-center">
+                    الحالة: البيانات متدفقة (ON)
+                </div>
+            </div>
+            <p id="instruction-3d" class="text-sm text-center mt-3 text-gray-600">
+                <i data-lucide="mouse-pointer-2" class="w-4 h-4 inline-block ml-1"></i> اضغط بزر الماوس واسحب لتدوير المشهد.
+            </p>
+        </section>
+        
+        <!-- Section 1: نظرة عامة على الذاكرة الرئيسية (Overview) -->
+        <section id="section-overview" class="py-12 fade-in">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8 border-b-4 pb-2 border-violet-400">
+                1. نظرة عامة على الذاكرة الرئيسية
+            </h2>
+            <div class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-violet-600">
+                <h3 class="text-2xl font-semibold text-gray-700 mb-4 flex items-center">
+                    <i data-lucide="info" class="w-6 h-6 ml-2 text-violet-600"></i> أنواع الذاكرة الأساسية
+                </h3>
+                <p class="text-lg leading-relaxed text-gray-700">
+                    تنقسم ذاكرة الوصول العشوائي (RAM) إلى نوعين رئيسيين، وكلاهما **متطاير** (يفقد البيانات بانقطاع التيار)، وهي الذاكرة الرئيسية التي يعتمد عليها نظام التشغيل والبرامج:
+                </p>
+                <div class="grid md:grid-cols-2 gap-4 mt-4">
+                    <div class="bg-violet-50 p-4 rounded-lg border-l-4 border-violet-500">
+                        <p class="font-bold text-violet-800">1. ذاكرة الوصول العشوائي الثابتة (SRAM)</p>
+                        <p class="text-sm text-gray-600">أسرع وأكثر تكلفة، لا تتطلب إنعاش (Refresh). تستخدم لتصنيع **ذاكرة المخبأ (Cache)**.</p>
+                    </div>
+                    <div class="bg-violet-50 p-4 rounded-lg border-l-4 border-violet-500">
+                        <p class="font-bold text-violet-800">2. ذاكرة الوصول العشوائي الديناميكية (DRAM)</p>
+                        <p class="text-sm text-gray-600">أرخص وتتطلب إنعاش دوري (Refresh) كل عدة نانو ثانية. تستخدم لتصنيع **الذاكرة الرئيسية (RAM)** الأكبر سعة.</p>
+                    </div>
+                </div>
+                
+                <p class="text-lg leading-relaxed text-gray-700 mt-6">
+                    تُصنع الذاكرة على هيئة **وحدات (Modules)** تثبت عليها شرائح (Chipset) من DRAM، وتُركب هذه الوحدات في فتحات تسمى **بنوك (Banks)** أو **فتحات ذاكرة (Memory Slots)**. يتم تحديد نوع الذاكرة من خلال **عدد الموصلات (Connectors)** وفتحات **الشق (Notch)** على اللوح.
+                </p>
+                
+            </div>
+        </section>
+
+        <!-- Section 2: أشكال الذاكرة الرئيسية (RAM Shapes) -->
+        <section id="section-shapes" class="py-12 fade-in">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8 border-b-4 pb-2 border-violet-400">
+                2. أشكال الذاكرة الرئيسية (SIMM, DIMM, RIMM)
+            </h2>
+            <p class="text-lg mb-6 leading-relaxed text-gray-700">
+                تطورت أشكال ألواح الذاكرة على مر الأجيال لتلائم سرعات المعالجات المتزايدة:
+            </p>
+
+            <div class="grid md:grid-cols-3 gap-6 text-center">
+                
+                <!-- Card 1: SIMM -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-2 border-gray-300 transition duration-300 hover:shadow-xl hover:border-violet-400">
+                    <i data-lucide="layout-list" class="w-8 h-8 text-violet-600 mx-auto mb-2"></i>
+                    <h4 class="font-bold text-gray-800 text-xl">SIMM</h4>
+                    <p class="text-sm text-gray-600 mb-3">(Single In-Line Memory Module)</p>
+                    <ul class="list-disc pr-8 text-sm text-gray-700 text-right space-y-1">
+                        <li>**الاستخدام:** قديم.</li>
+                        <li>**الخصائص:** شرائح على جانب واحد.</li>
+                        <li>**الأسنان:** 30 أو 72 سن.</li>
+                        <li>**الناقل:** 32-Bit.</li>
+                    </ul>
+                </div>
+                
+                <!-- Card 2: DIMM -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-4 border-violet-600 transition duration-300 transform scale-105 shadow-violet-300">
+                    <i data-lucide="layout-panel-top" class="w-8 h-8 text-violet-600 mx-auto mb-2"></i>
+                    <h4 class="font-bold text-gray-800 text-xl">DIMM</h4>
+                    <p class="text-sm text-gray-600 mb-3">(Dual In-line Memory Module)</p>
+                    <ul class="list-disc pr-8 text-sm text-gray-700 text-right space-y-1">
+                        <li>**الاستخدام:** الأكثر شيوعًا (أجيال DDR).</li>
+                        <li>**الخصائص:** شرائح على الجانبين.</li>
+                        <li>**الأسنان:** 168 (SDRAM) - 288 (DDR4).</li>
+                        <li>**الناقل:** 64-Bit.</li>
+                    </ul>
+                </div>
+
+                <!-- Card 3: RIMM -->
+                <div class="bg-white p-6 rounded-xl shadow-lg border-2 border-gray-300 transition duration-300 hover:shadow-xl hover:border-violet-400">
+                    <i data-lucide="panel-top" class="w-8 h-8 text-violet-600 mx-auto mb-2"></i>
+                    <h4 class="font-bold text-gray-800 text-xl">RIMM</h4>
+                    <p class="text-sm text-gray-600 mb-3">(Rambus In-line Memory Module)</p>
+                    <ul class="list-disc pr-8 text-sm text-gray-700 text-right space-y-1">
+                        <li>**الاستخدام:** مع معالجات Pentium 4 القديمة.</li>
+                        <li>**الخصائص:** مغطاة بغطاء معدني (لتسريب الحرارة).</li>
+                        <li>**الأسنان:** 184 سن.</li>
+                        <li>**متطلب فريد:** تتطلب شرائح CRIMM في الفتحات الفارغة.</li>
+                    </ul>
+                </div>
+                
+            </div>
+        </section>
+
+        <!-- Section 3: الأنواع الرئيسية لذاكرة DRAM (DDR Generations) -->
+        <section id="section-types" class="py-12 fade-in">
+            <h2 class="text-3xl font-bold text-gray-800 mb-8 border-b-4 pb-2 border-violet-400">
+                3. الأنواع الرئيسية لذاكرة DRAM (أجيال DDR)
+            </h2>
+            <p class="text-lg mb-6 leading-relaxed text-gray-700">
+                الأنواع التي تندرج تحت DRAM وتُصنع في شكل وحدات DIMM، مع التركيز على عائلة **DDR** (Double Data Rate) التي تنقل البيانات مرتين في الدورة الواحدة:
+            </p>
+
+            <!-- DDR Generations Tabs/Cards -->
+            <div class="space-y-4">
+                
+                <!-- DDR Generations Table -->
+                <div class="overflow-x-auto rounded-xl shadow-2xl border-2 border-violet-100">
+                    <table class="min-w-full divide-y divide-gray-200" id="ddr-table">
+                        <thead class="bg-violet-600 text-white sticky top-0">
+                            <tr>
+                                <th class="px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wider">النوع</th>
+                                <th class="px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wider">سنة الانتشار التقريبي</th>
+                                <th class="px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wider">الأسنان (DIMM)</th>
+                                <th class="px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wider">معدل البيانات (MT/s)</th>
+                                <th class="px-4 py-3 text-center text-sm font-extrabold uppercase tracking-wider">الجهد (V)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 bg-white text-gray-800">
+                             <tr class="hover:bg-violet-50 transition duration-150" data-generation="EdoSdram">
+                                <td class="px-4 py-3 text-center font-bold">EDO/SDRAM</td>
+                                <td class="px-4 py-3 text-center">التسعينيات</td>
+                                <td class="px-4 py-3 text-center text-sm">72/168</td>
+                                <td class="px-4 py-3 text-center text-sm">100 - 166</td>
+                                <td class="px-4 py-3 text-center text-sm">3.3 V</td>
+                            </tr>
+                            <tr class="hover:bg-violet-50 transition duration-150" data-generation="DDR1">
+                                <td class="px-4 py-3 text-center font-bold text-violet-800">DDR1</td>
+                                <td class="px-4 py-3 text-center">2000s</td>
+                                <td class="px-4 py-3 text-center text-sm">184</td>
+                                <td class="px-4 py-3 text-center text-sm">266 - 400</td>
+                                <td class="px-4 py-3 text-center text-sm">2.5 V</td>
+                            </tr>
+                            <tr class="hover:bg-violet-50 transition duration-150 bg-violet-50" data-generation="DDR2">
+                                <td class="px-4 py-3 text-center font-bold text-violet-800">DDR2</td>
+                                <td class="px-4 py-3 text-center">2003-2004</td>
+                                <td class="px-4 py-3 text-center text-sm">240</td>
+                                <td class="px-4 py-3 text-center text-sm">533 - 800</td>
+                                <td class="px-4 py-3 text-center text-sm">1.8 V</td>
+                            </tr>
+                            <tr class="hover:bg-violet-50 transition duration-150" data-generation="DDR3">
+                                <td class="px-4 py-3 text-center font-bold text-violet-800">DDR3</td>
+                                <td class="px-4 py-3 text-center">2007-2008</td>
+                                <td class="px-4 py-3 text-center text-sm">240</td>
+                                <td class="px-4 py-3 text-center text-sm">1066 - 1600</td>
+                                <td class="px-4 py-3 text-center text-sm">1.5 V</td>
+                            </tr>
+                            <tr class="hover:bg-violet-50 transition duration-150 bg-violet-50" data-generation="DDR4">
+                                <td class="px-4 py-3 text-center font-bold text-violet-800">DDR4</td>
+                                <td class="px-4 py-3 text-center">2014-2015</td>
+                                <td class="px-4 py-3 text-center text-sm">288</td>
+                                <td class="px-4 py-3 text-center text-sm">2133 - 3200+</td>
+                                <td class="px-4 py-3 text-center text-sm">1.2 V</td>
+                            </tr>
+                            <tr class="hover:bg-violet-50 transition duration-150" data-generation="DDR5">
+                                <td class="px-4 py-3 text-center font-bold text-violet-800">DDR5</td>
+                                <td class="px-4 py-3 text-center">2020+</td>
+                                <td class="px-4 py-3 text-center text-sm">288</td>
+                                <td class="px-4 py-3 text-center text-sm">4800 - 8400+</td>
+                                <td class="px-4 py-3 text-center text-sm">1.1 V</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-8 p-4 bg-violet-50 rounded-lg border-l-4 border-violet-500">
+                    <h4 class="font-bold text-violet-800 mb-2 flex items-center">
+                        <i data-lucide="cpu" class="w-5 h-5 ml-2"></i> العلاقة بين السرعة والطاقة
+                    </h4>
+                    <p class="text-sm text-gray-700">
+                        لاحظ أن الأجيال الأحدث (DDR4, DDR5) تستخدم جهد كهربائي **أقل** (V) بينما تحقق معدلات نقل بيانات **أعلى** (MT/s)، مما يدل على زيادة الكفاءة في استهلاك الطاقة.
+                        <br>
+                        **معدل النقل (Bandwidth):** يتم حسابه بضرب **معدل البيانات (MT/s)** في 8 للحصول على النتيجة بوحدة الميجا بايت/ثانية (MB/s).
+                    </p>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Section 4: محاكاة الوصول المتطاير (Volatile Access Simulator - Text Version Removed) -->
+        
+    </main>
+
+    <!-- Footer Section with Accreditation -->
+    <footer class="hero-gradient text-white py-10 mt-16 shadow-inner">
+        <div class="max-w-7xl mx-auto px-4 md:px-10 text-center">
+            <h3 class="text-xl md:text-2xl font-bold neon-glow-header mb-4">إقرار الحقوق والمحتوى</h3>
+            <p class="text-base text-gray-300 leading-relaxed border-t border-gray-700 pt-4">
+                <span class="block mb-2">تمت برمجة هذا الموقع بواسطة **المبرمج إسماعيل سيد**.</span>
+                <span class="block mb-2">محتوى الموقع مُستلهم من كتاب **دكتور رزق علي أحمد**.</span>
+                <span class="block font-semibold text-lg text-violet-400">جميع الحقوق محفوظة لأبو السباع.</span>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // ------------------------------------
+        // Helper function for smooth scrolling 
+        // ------------------------------------
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+        
+        // ------------------------------------
+        // 1. THREE.js 3D Simulator Logic
+        // ------------------------------------
+        let scene, camera, renderer, ddr1_model, ddr4_model, ddr5_model;
+        let particles = [];
+        let isPowerOn3D = true;
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        const container = document.getElementById('ram-3d-container');
+
+        function init3D() {
+            // Scene Setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x2c2f4d); // Match CSS background
+
+            // Camera Setup
+            const aspect = container.clientWidth / container.clientHeight;
+            camera = new THREE.PerspectiveCamera(75, aspect, 0.1, 1000);
+            camera.position.set(0, 3, 5);
+
+            // Renderer Setup
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 5); // soft white light
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 3);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+
+            // Create RAM Modules (Simplified Models)
+            
+            // DDR1 (Older, slightly wider/taller) - Red/Amber theme
+            ddr1_model = createRamModule(0.2, 3, 0.5, 0xef9c50); 
+            ddr1_model.position.x = -4;
+            ddr1_model.name = "DDR1";
+            scene.add(ddr1_model);
+            
+            // DDR4 (Modern, Standard Green PCB) - Green theme
+            ddr4_model = createRamModule(0.2, 4, 0.5, 0x3b82f6);
+            ddr4_model.position.x = 0;
+            ddr4_model.name = "DDR4";
+            scene.add(ddr4_model);
+            
+            // DDR5 (Futuristic, with heat spreader fins) - Blue/Violet theme
+            ddr5_model = createRamModule(0.3, 4.5, 0.6, 0x9333ea);
+            ddr5_model.position.x = 4;
+            ddr5_model.name = "DDR5";
+            scene.add(ddr5_model);
+            
+            // Create data particles
+            createParticles(200);
+
+            // Event Listeners for interaction
+            setupEventListeners();
+            
+            // Start the animation loop
+            animate3D();
+        }
+
+        function createRamModule(depth, height, width, color) {
+            // Base PCB (Printed Circuit Board)
+            const pcbGeometry = new THREE.BoxGeometry(width, height, depth);
+            const pcbMaterial = new THREE.MeshPhongMaterial({ color: 0x004d40 }); // Dark Green/Teal
+            const pcb = new THREE.Mesh(pcbGeometry, pcbMaterial);
+            
+            // Chipsets (White cubes on PCB)
+            for (let i = 0; i < 4; i++) {
+                const chipGeometry = new THREE.BoxGeometry(0.1, 0.5, 0.3);
+                const chipMaterial = new THREE.MeshPhongMaterial({ color: 0xffffff });
+                const chip = new THREE.Mesh(chipGeometry, chipMaterial);
+                chip.position.set(0, height / 2 - (i * 1.2) - 0.6, depth / 2 + 0.1);
+                pcb.add(chip);
+            }
+
+            // Heat Spreader (Colored parts)
+            const spreaderGeometry = new THREE.BoxGeometry(width + 0.1, height + 0.2, depth - 0.1);
+            const spreaderMaterial = new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.8 });
+            const spreader = new THREE.Mesh(spreaderGeometry, spreaderMaterial);
+            spreader.position.y = 0;
+            spreader.position.z = -0.05;
+            pcb.add(spreader);
+            
+            return pcb;
+        }
+        
+        function createParticles(count) {
+            const particleGeometry = new THREE.SphereGeometry(0.05, 8, 8);
+            const particleMaterial = new THREE.MeshBasicMaterial({ color: 0xa78bfa }); // Light Purple
+            
+            for (let i = 0; i < count; i++) {
+                const particle = new THREE.Mesh(particleGeometry, particleMaterial);
+                
+                // Randomly position particles within the modules
+                const model = (i % 3 === 0) ? ddr1_model : (i % 3 === 1) ? ddr4_model : ddr5_model;
+                
+                particle.position.x = model.position.x + (Math.random() - 0.5) * model.geometry.parameters.width * 0.8;
+                particle.position.y = (Math.random() - 0.5) * model.geometry.parameters.height * 0.8;
+                particle.position.z = (Math.random() - 0.5) * model.geometry.parameters.depth * 0.8;
+                
+                particle.velocity = new THREE.Vector3(0, 0.01, 0); // initial small movement
+                particle.dataLife = 1; // 100% data integrity
+                particle.originalY = particle.position.y;
+                
+                scene.add(particle);
+                particles.push(particle);
+            }
+        }
+        
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+
+            // Model Rotation (subtle)
+            ddr1_model.rotation.y += 0.005;
+            ddr4_model.rotation.y += 0.005;
+            ddr5_model.rotation.y += 0.005;
+
+            // Particle Simulation
+            particles.forEach(p => {
+                if (isPowerOn3D) {
+                    // Power ON: Data is stable/flowing (Subtle glow/movement)
+                    p.material.color.setHex(0xa78bfa);
+                    p.material.opacity = 1;
+                    p.position.y = p.originalY + Math.sin(Date.now() * 0.005 + p.position.x) * 0.1; 
+                } else {
+                    // Power OFF: Data is volatile (Fading/falling)
+                    p.dataLife -= 0.005;
+                    p.material.opacity = p.dataLife;
+                    p.position.y -= 0.01; 
+                    
+                    if (p.dataLife <= 0) {
+                        p.visible = false; // Hide if data lost
+                    }
+                }
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        function setupEventListeners() {
+            window.addEventListener('resize', onWindowResize);
+            
+            // Mouse Interaction for Rotation
+            container.addEventListener('mousedown', onMouseDown);
+            container.addEventListener('mouseup', onMouseUp);
+            container.addEventListener('mousemove', onMouseMove);
+            
+            // Touch Interaction for Rotation (for mobile responsiveness)
+            container.addEventListener('touchstart', onTouchStart);
+            container.addEventListener('touchend', onTouchEnd);
+            container.addEventListener('touchmove', onTouchMove);
+
+            // Initial call to set size
+            onWindowResize();
+        }
+        
+        function onWindowResize() {
+            if (container.clientWidth > 0 && container.clientHeight > 0) {
+                 const newAspect = container.clientWidth / container.clientHeight;
+                 camera.aspect = newAspect;
+                 camera.updateProjectionMatrix();
+                 renderer.setSize(container.clientWidth, container.clientHeight);
+            }
+        }
+        
+        function onMouseDown(event) {
+            isDragging = true;
+            previousMousePosition.x = event.clientX;
+            previousMousePosition.y = event.clientY;
+        }
+
+        function onMouseUp() {
+            isDragging = false;
+        }
+
+        function onMouseMove(event) {
+            if (!isDragging) return;
+            
+            const deltaX = event.clientX - previousMousePosition.x;
+            const deltaY = event.clientY - previousMousePosition.y;
+
+            // Rotate models based on mouse movement
+            const rotationSpeed = 0.005;
+            scene.rotation.y += deltaX * rotationSpeed;
+            // Limit vertical rotation if necessary, but keep it simple for now
+            // scene.rotation.x += deltaY * rotationSpeed; 
+
+            previousMousePosition.x = event.clientX;
+            previousMousePosition.y = event.clientY;
+        }
+
+        function onTouchStart(event) {
+            isDragging = true;
+            previousMousePosition.x = event.touches[0].clientX;
+            previousMousePosition.y = event.touches[0].clientY;
+            event.preventDefault(); // Prevent scrolling while touching canvas
+        }
+
+        function onTouchEnd() {
+            isDragging = false;
+        }
+
+        function onTouchMove(event) {
+            if (!isDragging || event.touches.length === 0) return;
+            
+            const clientX = event.touches[0].clientX;
+            const clientY = event.touches[0].clientY;
+
+            const deltaX = clientX - previousMousePosition.x;
+            const deltaY = clientY - previousMousePosition.y;
+
+            const rotationSpeed = 0.01;
+            scene.rotation.y += deltaX * rotationSpeed;
+            
+            previousMousePosition.x = clientX;
+            previousMousePosition.y = clientY;
+            event.preventDefault(); // Prevent scrolling while touching canvas
+        }
+
+
+        // ------------------------------------
+        // 2. Power Toggle Logic for 3D Simulator
+        // ------------------------------------
+        
+        function togglePower3D() {
+            const button = document.getElementById('power-button-3d');
+            const status = document.getElementById('status-3d');
+
+            isPowerOn3D = !isPowerOn3D;
+
+            if (isPowerOn3D) {
+                // Power ON state
+                status.textContent = 'الحالة: البيانات متدفقة (ON)';
+                status.classList.remove('bg-red-600');
+                status.classList.add('bg-green-600');
+                button.innerHTML = '<i data-lucide="power" class="w-5 h-5 ml-2"></i> قطع التيار (إطفاء الجهاز)';
+                button.classList.remove('bg-green-600', 'hover:bg-green-700');
+                button.classList.add('bg-red-600', 'hover:bg-red-700');
+                
+                // Reset particles appearance
+                particles.forEach(p => {
+                    p.dataLife = 1;
+                    p.visible = true;
+                    // Reset vertical position slightly above its center to simulate data flow
+                    p.position.y = p.originalY + 0.5;
+                });
+                
+            } else {
+                // Power OFF state
+                status.textContent = '⚠️ فقد البيانات (OFF)';
+                status.classList.remove('bg-green-600');
+                status.classList.add('bg-red-600');
+                button.innerHTML = '<i data-lucide="power" class="w-5 h-5 ml-2"></i> إعادة توصيل التيار (تشغيل الجهاز)';
+                button.classList.remove('bg-red-600', 'hover:bg-red-700');
+                button.classList.add('bg-green-600', 'hover:bg-green-700');
+            }
+
+            // Re-create icons to update button icon
+            lucide.createIcons();
+        }
+        
+        // ------------------------------------
+        // 3. Scroll Progress and Fade-In Animation
+        // ------------------------------------
+        
+        // Progress Bar Logic
+        document.addEventListener('scroll', () => {
+            const scrollPercent = (document.documentElement.scrollTop / (document.documentElement.scrollHeight - document.documentElement.clientHeight)) * 100;
+            document.getElementById('progress-bar').style.width = `${scrollPercent}%`;
+        });
+
+        // Fade-In Animation Logic
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    observer.unobserve(entry.target);
+                    // Start 3D when container is visible
+                    if (entry.target.id === 'section-3d-lab') {
+                        init3D(); 
+                    }
+                }
+            });
+        }, {
+            threshold: 0.1 
+        });
+
+        document.querySelectorAll('.fade-in').forEach(element => {
+            observer.observe(element);
+        });
+
+        // Start initialization on window load (safe practice)
+        window.onload = function() {
+            // Ensure 3D initialisation only starts when the section comes into view via the Intersection Observer
+            // We only need to ensure Lucide icons are created on load
+            lucide.createIcons();
+            // Access Gate check
+            initAccessGate();
+        };
+
+        // ------------------------------------
+        // 4. Access Gate (One-device activation)
+        // ------------------------------------
+        function deviceFingerprint() {
+            try {
+                const nav = window.navigator;
+                const screenInfo = `${screen.width}x${screen.height}x${screen.colorDepth}`;
+                const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                const data = [
+                    nav.userAgent,
+                    nav.platform,
+                    nav.language,
+                    screenInfo,
+                    timezone
+                ].join('|');
+                // Simple hash
+                let hash = 0;
+                for (let i = 0; i < data.length; i++) {
+                    hash = ((hash << 5) - hash) + data.charCodeAt(i);
+                    hash |= 0;
+                }
+                return `D_${Math.abs(hash)}`;
+            } catch (_) {
+                return 'D_FALLBACK';
+            }
+        }
+
+        async function postJson(url, body) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            return res.json();
+        }
+
+        async function initAccessGate() {
+            const gate = document.getElementById('access-gate');
+            const input = document.getElementById('activation-code');
+            const btn = document.getElementById('activate-btn');
+            const msg = document.getElementById('activation-msg');
+
+            // Check if elements exist
+            if (!gate || !input || !btn || !msg) {
+                console.error('Access gate elements not found!');
+                return;
+            }
+
+            const deviceId = deviceFingerprint();
+            console.log('Device ID:', deviceId);
+
+            try {
+                const check = await postJson('/api/check', { deviceId });
+                if (check && check.ok && check.activated === true) {
+                    gate.classList.add('hidden');
+                    return;
+                }
+            } catch (e) {
+                // If server not available, show error but still show gate
+                console.error('Server check failed:', e);
+                msg.textContent = '⚠️ تحقق من اتصال السيرفر.';
+                gate.classList.remove('hidden');
+                return;
+            }
+
+            // Show gate if not activated
+            gate.classList.remove('hidden');
+
+            function normalizeCode(v) {
+                return (v || '')
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]/g, '')
+                    .slice(0, 12)
+                    .replace(/(.{4})(.{4})(.{0,4})/, (m, a, b, c) => c ? `${a}-${b}-${c}` : `${a}-${b}`);
+            }
+
+            input.addEventListener('input', () => {
+                const cur = input.value;
+                const norm = normalizeCode(cur);
+                if (cur !== norm) input.value = norm;
+            });
+
+            btn.addEventListener('click', async () => {
+                msg.textContent = '';
+                const code = input.value.trim().toUpperCase();
+                if (!/^([A-Z0-9]{4}-){2}[A-Z0-9]{4}$/.test(code)) {
+                    msg.textContent = 'صيغة الكود غير صحيحة.';
+                    return;
+                }
+                btn.disabled = true;
+                btn.textContent = 'جار التفعيل...';
+                try {
+                    const res = await postJson('/api/activate', { code, deviceId });
+                    if (res && res.ok) {
+                        gate.classList.add('hidden');
+                    } else {
+                        const reason = (res && res.error) || 'خطأ غير معروف';
+                        const map = {
+                            INVALID_CODE: 'الكود غير صحيح.',
+                            CODE_ALREADY_USED: 'هذا الكود مستخدم على جهاز آخر.',
+                            MISSING_PARAMS: 'بيانات ناقصة.'
+                        };
+                        msg.textContent = map[reason] || reason;
+                    }
+                } catch (e) {
+                    console.error('Activation error:', e);
+                    msg.textContent = 'تعذر الاتصال بالخادم. تأكد من أن السيرفر يعمل.';
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'تفعيل';
+                }
+            });
+        }
+        
+    </script>
+
+</body>
+</html>
